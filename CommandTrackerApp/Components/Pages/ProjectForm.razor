@@ -1,0 +1,131 @@
+﻿@page "/project/add"
+@page "/project/{Id:int}"
+@inject NavigationManager navigate
+@inject IDataService data
+
+
+
+@if (ProjectItem != null)
+{
+
+    <EditForm Model="ProjectItem" FormName="ProjectForm" OnValidSubmit="ValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <h1>Новый проект</h1>
+
+        <InputNumber @bind-Value="ProjectItem.Id" hidden />
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Заголовок</label>
+
+            <InputText @bind-Value="ProjectItem.Title" class="form-control" />
+
+            <ValidationMessage For="@(() => ProjectItem.Title)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Описание</label>
+
+            <InputTextArea @bind-Value="ProjectItem.Description" class="form-control" />
+
+            <ValidationMessage For="@(() => ProjectItem.Description)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Дата создания</label>
+
+            <InputDate @bind-Value="ProjectItem.CreatedDate" class="form-control" />
+
+            <ValidationMessage For="@(() => ProjectItem.CreatedDate)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Статус проекта</label>
+
+            <InputNumber @bind-Value="ProjectItem.Status" class="form-control" />
+            <div>
+                <p class="flex flex-column">
+                    <span>
+                        1 - статус "В работе"
+                    </span>
+
+                    <span>
+                        2 - статус "В поисках"
+                    </span>
+                </p>
+            </div>
+
+            <ValidationMessage For="@(() => ProjectItem.Status)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Приватность проекта</label>
+            <InputNumber @bind-Value="ProjectItem.PrivateStatus" class="form-control" />
+            <div>
+                <p class="flex flex-column">
+                    <span>
+                        1 - статус "Открыт"
+                    </span>
+
+                    <span>
+                        2 - статус "Закрыт"
+                    </span>
+                </p>
+            </div>
+
+            <ValidationMessage For="@(() => ProjectItem.PrivateStatus)" />
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary m-2" type="submit">Сохранить</button>
+            <a class="btn btn-primary m-2" href="/">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [SupplyParameterFromForm]
+    ProjectItem? ProjectItem { get; set; }
+
+    [Parameter]
+    public int Id { get; set; }
+
+    async Task ValidSubmit()
+    {
+        await data.SaveProjectAsync(ProjectItem!);
+        navigate.NavigateTo("/");
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (ProjectItem == null)
+        {
+            ProjectItem = new();
+
+            if (Id != 0)
+            {
+                var src = await data.GetProjectAsync(Id);
+                ProjectItem!.Id = src.Id;
+                ProjectItem.Title = src.Title;
+                ProjectItem.Description = src.Description;
+                ProjectItem.Status = src.Status;
+                ProjectItem.PrivateStatus = src.PrivateStatus;
+                ProjectItem.CreatedDate = src.CreatedDate;
+                ProjectItem.Members = src.Members;
+                ProjectItem.Tasks = src.Tasks;
+            }
+            else
+            {
+                ProjectItem.Description = "Отсутствует";
+                ProjectItem.Status = 2;
+                ProjectItem.CreatedDate = DateTime.Now;
+                ProjectItem.Status = 2;
+                ProjectItem.PrivateStatus = 1;
+                ProjectItem.Members = new();
+                ProjectItem.Tasks = new();
+            }
+        }
+    }
+}

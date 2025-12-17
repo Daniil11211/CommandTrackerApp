@@ -1,0 +1,23 @@
+﻿.table-content{
+    font-size: 13px;
+    text-align: center;
+    padding-top: 10px;
+}
+
+.table{
+    border-collapse: collapse;
+}
+
+.tr{
+    border-bottom: 1px solid #ffffff;
+}
+
+.buttonchange{
+    color: #ffffff;
+    background-color: #1560bd;
+}
+
+.buttondelete {
+    color: #ffffff;
+    background-color: #d53032;
+}

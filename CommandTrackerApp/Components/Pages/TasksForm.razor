@@ -1,0 +1,163 @@
+﻿@page "/project/edit"
+@page "/project/{ProjectId:int}/task/new"
+@inject NavigationManager Nav
+@inject IDataService data
+
+
+@if (TaskItem != null)
+{
+
+    <EditForm Model="TaskItem" FormName="ProjectForm" OnValidSubmit="ValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <h1>@(Nav.Uri.Contains("edit") ? "Редактирование задачи" : "Новая задача")</h1>
+
+        <InputNumber @bind-Value="TaskItem.Id" hidden />
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Навзание</label>
+
+            <InputText @bind-Value="TaskItem.Name" class="form-control" />
+
+            <ValidationMessage For="@(() => TaskItem.Name)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Описание</label>
+
+            <InputTextArea @bind-Value="TaskItem.Description" class="form-control" />
+
+            <ValidationMessage For="@(() => TaskItem.Description)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label for="assignedMember" class="col-form-label col-3">Ответственный</label>
+            <InputSelect id="assignedMember" @bind-Value="TaskItem.AssignedMemberId" class="form-control">
+                @if (AvailableMembers != null)
+                {
+                    @foreach (var member in AvailableMembers)
+                    {
+                        <option value="@member.Id">@member.LastName @member.FirstName (@member.Position)</option>
+                    }
+                }
+            </InputSelect>
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Дата создания</label>
+
+            <InputDate @bind-Value="TaskItem.StartedDate" class="form-control" />
+
+            <ValidationMessage For="@(() => TaskItem.StartedDate)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Дата окончания</label>
+
+            <InputDate @bind-Value="TaskItem.FinishedDate" class="form-control" />
+
+            <ValidationMessage For="@(() => TaskItem.FinishedDate)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Статус проекта</label>
+
+            <div class="d-flex flex-column justify-content-around">
+                <InputNumber @bind-Value="TaskItem.Status" class="form-control" />
+                <div>
+                    <p class="flex flex-column">
+                        <span>
+                            1 - статус "В ожидании"
+                        </span>
+
+                        <span>
+                            2 - статус "В работе"
+                        </span>
+
+                        <span>
+                            3 - статус "На ревью"
+                        </span>
+
+                        <span>
+                            4 - статус "Завершено"
+                        </span>
+                    </p>
+                </div>
+            </div>
+
+            <ValidationMessage For="@(() => TaskItem.Status)" />
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary m-2" type="submit">Сохранить</button>
+            <a class="btn btn-primary m-2" href="/project/@ProjectId/info">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int ProjectId { get; set; }
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int TaskId { get; set; }
+
+
+
+    [SupplyParameterFromForm]
+    TaskItem? TaskItem { get; set; }
+
+    private IEnumerable<Person>? AvailableMembers { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        var project = await data.GetProjectAsync(ProjectId);
+        AvailableMembers = await data.GetPersonsAsync(ProjectId);
+
+
+        if (TaskItem == null)
+        {
+            TaskItem = new TaskItem();
+
+            if (TaskId != 0)
+            {
+
+                if (project?.Tasks != null)
+                {
+                    var existingTask = await data.GetTaskAsync(TaskId);
+                    if (existingTask != null)
+                    {
+                        TaskItem.Id = existingTask.Id;
+                        TaskItem.Name = existingTask.Name;
+                        TaskItem.Description = existingTask.Description;
+                        TaskItem.AssignedMember = existingTask.AssignedMember;
+                        TaskItem.AssignedMemberId = existingTask.AssignedMemberId;
+                        TaskItem.Status = existingTask.Status;
+                        TaskItem.StartedDate = existingTask.StartedDate;
+                        TaskItem.FinishedDate = existingTask.FinishedDate;
+                    }
+                }
+            }
+            else
+            {
+                TaskItem.StartedDate = DateTime.Now;
+                TaskItem.AssignedMemberId = 1;
+                TaskItem.Status = 1;
+            }
+        }
+    }
+
+
+    async Task ValidSubmit()
+    {
+        await data.SaveTaskAsync(TaskItem!, ProjectId);
+        Nav.NavigateTo($"/project/{ProjectId}/info");
+    }
+
+}
+

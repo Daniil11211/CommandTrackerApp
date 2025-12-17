@@ -1,0 +1,125 @@
+﻿@page "/"
+@inject NavigationManager navigate
+@rendermode InteractiveServer
+@inject IDataService data
+@attribute [Authorize]
+
+<PageTitle>Мои проекты</PageTitle>
+
+<h1>Мои проекты</h1>
+
+<button class="btn btn-primary" @onclick="AddProject">+ Новый проект</button>
+
+<div>
+
+    @if (projects == null)
+    {
+        <tr>
+            <td colspan="1"> Loading...</td>
+        </tr>
+    }
+    else
+    {
+        @foreach (var project in projects)
+        {
+            <div class="card m-4">
+                <div class="card-header">
+                    <h5>
+                        <b>@project.Title</b>
+                    </h5>
+                </div>
+
+
+                <div class="card-body">
+                    <p>
+                        <b>Описание:</b>
+                        <span>@project.Description</span>
+                    </p>
+
+                    <p>
+                        <b>Кол-во участников:</b>
+                        @if (project.Members?.Count == null)
+                        {
+                            <span>
+                                0
+                            </span>
+                        }
+                        else
+                        {
+                            <span>
+                                @project.Members.Count
+                            </span>
+                        }
+                    </p>
+
+                    <p>
+                        <b>Приватность:</b>
+                        @if (project.PrivateStatus == 1)
+                        {
+                            <div class="rounded bg-success private">
+                                <span class="text-white spanprivate">Открыт</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="rounded bg-danger private">
+                                <span class="text-white spanprivate">Закрыт</span>
+                            </div>
+                        }
+                    </p>
+
+
+                    <p>
+                        <b>Статус:</b>
+                        @if (project.Status == 1)
+                        {
+                            <div class="rounded bg-info status">
+                                <span class="text-white spanstatus">В работе</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="rounded bg-warning status">
+                                <span class="text-white spanstatus">В поисках</span>
+                            </div>
+                        }
+                    </p>
+
+
+                    <p><b>Создано:</b> <span>@project.CreatedDate?.ToString("dd.MM.yyyy")</span></p>
+                </div>
+
+                <div class="card-footer">
+                    <a class="btn btn-primary" href="project/@project.Id/info">Перейти...</a>
+                    
+                    <a class="btn btn-warning text-white" href="project/@project.Id">Изменить...</a>
+                    
+                    <button class="btn btn-danger" @onclick="async() => await DeleteTask(project.Id)">Удалить</button>
+                </div>
+            </div>
+        }
+
+    }
+</div>
+
+@code {
+    IEnumerable<ProjectItem>? projects;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        projects = await data.GetAllProjectsAsync();
+
+    }
+
+    void AddProject()
+    {
+        navigate.NavigateTo("project/add");
+    }
+
+    async Task DeleteTask (int id)
+    {
+        await data.DeleteProjectAsync(id);
+        projects = await data.GetAllProjectsAsync();
+    }
+}

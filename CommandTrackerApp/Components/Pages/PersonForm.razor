@@ -1,0 +1,113 @@
+﻿@page "/project/member/edit"
+@page "/project/{ProjectId:int}/member/new"
+@inject NavigationManager Nav
+@inject IDataService data
+
+
+@if (Person != null)
+{
+
+    <EditForm Model="Person" FormName="ProjectForm" OnValidSubmit="ValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <h1>@(Nav.Uri.Contains("edit") ? "Редактирование участника" : "Новый участник")</h1>
+
+        <InputNumber @bind-Value="Person.Id" hidden />
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Имя</label>
+
+            <InputText @bind-Value="Person.FirstName" class="form-control" />
+
+            <ValidationMessage For="@(() => Person.FirstName)" />
+        </div>
+
+         <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Фамилия</label>
+
+            <InputText @bind-Value="Person.MiddleName" class="form-control" />
+
+            <ValidationMessage For="@(() => Person.MiddleName)" />
+        </div>
+
+         <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Отчество</label>
+
+            <InputText @bind-Value="Person.LastName" class="form-control" />
+
+            <ValidationMessage For="@(() => Person.LastName)" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Роль</label>
+
+            <InputText @bind-Value="Person.Position" class="form-control" />
+
+            <ValidationMessage For="@(() => Person.Position)" />
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary m-2" type="submit">Сохранить</button>
+            <a class="btn btn-primary m-2" href="/project/@ProjectId/info">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int MemberId { get; set; }
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int ProjectId { get; set; }
+
+
+
+    [SupplyParameterFromForm]
+    Person? Person { get; set; }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        var project = await data.GetProjectAsync(ProjectId);
+
+
+        if (Person == null)
+        {
+            Person = new Person();
+
+            if (MemberId != 0)
+            {
+
+                if (project?.Members != null)
+                {
+                    var existingMember = await data.GetPersonAsync(MemberId);
+                    if (existingMember != null)
+                    {
+                        Person.Id = existingMember.Id;
+                        Person.FirstName = existingMember.FirstName;
+                        Person.MiddleName = existingMember.MiddleName;
+                        Person.LastName = existingMember.LastName;
+                        Person.Position = existingMember.Position;
+                    }
+                }
+            }
+            else
+            {
+                Person.Position = "Не указана";
+            }
+        }
+    }
+
+
+    async Task ValidSubmit()
+    {
+        await data.SavePersonAsync(Person!, ProjectId);
+        Nav.NavigateTo($"/project/{ProjectId}/info");
+    }
+
+}

@@ -1,0 +1,205 @@
+﻿@page "/project/{Id:int}/info"
+@inject NavigationManager navigate
+@inject IDataService data
+
+
+
+@if (project != null)
+{
+    <h1 class="pb-3">Информация о проекте</h1>
+
+    <h5 class="pb-3">
+        Участники проекта:
+    </h5>
+
+    <a class="btn btn-primary mb-3 mt-3" href="project/@project.Id/member/new">
+        + Новый участник
+    </a>
+
+    @if (!project.Members.Any())
+    {
+        <div class="rounded-3 bg-secondary p-3 text-white">
+            <b>Информация об участниках отсутствует</b>
+        </div>
+    }
+    else
+    {
+        <div class="rounded-3 bg-secondary p-3">
+
+            @for (var i = 0; i < project.Members.Count; i++)
+            {
+                <p class="text-white">
+                    <span>@project.Members[i].FirstName</span>
+                    <span>@project.Members[i].MiddleName</span>
+                    <span>@project.Members[i].LastName</span>
+                    <span>
+                        -
+                        @if (@project.Members[i].Position == "Лидер")
+                        {
+                            <b>@project.Members[i].Position</b>
+                        }
+                        else
+                        {
+                            <i>@project.Members[i].Position</i>
+                        }
+
+                    </span>
+                </p>
+
+                <a class="btn buttonchange" href="project/member/edit?projectId=@project.Id&memberId=@project.Members[i].Id">Изменить</a>
+                <button class="btn buttondelete" @onclick="async () => await DeletePerson(project.Members[i].Id)">Удалить</button>
+
+            }
+
+        </div>
+    }
+
+    <h5 class="pt-5">
+        Список задач (всего задач: @project.Tasks.Count ?? 0)
+    </h5>
+
+    <a class="btn btn-primary mb-3 mt-3" href="project/@project.Id/task/new">
+        + Новая задача
+    </a>
+
+
+    @if (!project.Members.Any())
+    {
+        <div class="rounded-3 bg-secondary p-3 text-white">
+            <b>Задачи отсутствуют</b>
+        </div>
+    }
+    else
+    {
+        <div class="rounded-3 bg-secondary p-3">
+            <table class="text-white pb-2" style="width: 100%; text-align: center">
+                <tr class="justify-content-around border-bottom">
+                    <th><b>Название</b></th>
+                    <th><b>Описание</b></th>
+                    <th><b>Ответственный</b></th>
+                    <th><b>Создано</b></th>
+                    <th><b>Закончить до</b></th>
+                    <th><b>Статус</b></th>
+                    <th></th>
+                </tr>
+
+                @for (var i = 0; i < project.Tasks.Count - 1; i++)
+                {
+                    <tr class="table-content border-bottom">
+                        <td>@project.Tasks[i].Name</td>
+                        <td>
+                            @if (project.Tasks[i].Description == null)
+                            {
+                                <p>Не указано</p>
+                            }
+                            else
+                            {
+                                <p class="text-center pt-3">
+                                    @project.Tasks[i].Description
+                                </p>
+                            }
+                        </td>
+                        <td>
+                            @if (project.Tasks[i].AssignedMember == null)
+                            {
+                                <p>Не указан</p>
+                            }
+                            else
+                            {
+                                <p class="text-center pt-3">
+                                    @project.Tasks[i]?.AssignedMember?.FirstName
+                                    @project.Tasks[i]?.AssignedMember?.MiddleName
+                                </p>
+                            }
+
+                        </td>
+
+                        <td>
+                            @if (project.Tasks[i].StartedDate == null)
+                            {
+                                <p>Не указано</p>
+                            }
+                            else
+                            {
+                                @project.Tasks[i].StartedDate?.ToString("dd.MM.yyyy")
+                            }
+                        </td>
+                        <td>
+                            @if (project.Tasks[i].FinishedDate == null)
+                            {
+                                <p>Не указано</p>
+                            }
+                            else
+                            {
+                                @project.Tasks[i].FinishedDate?.ToString("dd.MM.yyyy")
+                            }
+                        </td>
+                        <td>
+                            @if (@project.Tasks[i].Status == 1)
+                            {
+                                <div class="rounded bg-danger private p-2">
+                                    <span class="text-white spanprivate">В ожидании</span>
+                                </div>
+                            }
+                            else if (@project.Tasks[i].Status == 2)
+                            {
+                                <div class="rounded bg-warning private p-2">
+                                    <span class="text-white spanprivate">В работе</span>
+                                </div>
+                            }
+                            else if (@project.Tasks[i].Status == 3)
+                            {
+                                <div class="rounded bg-info private p-2">
+                                    <span class="text-white spanprivate">На ревью</span>
+                                </div>
+                            }
+                            else if (@project.Tasks[i].Status == 4)
+                            {
+                                <div class="rounded bg-success private p-2">
+                                    <span class="text-white spanprivate">Завершено</span>
+                                </div>
+                            }
+                        </td>
+
+                        <td class="p-2">
+                            <a class="btn buttonchange" href="project/member/edit?projectId=@project.Id&memberId=@project.Members[i].Id">Изменить</a>
+                            <button class="btn buttondelete" @onclick="async () => await DeleteTask()">Удалить</button>
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+    }
+
+}
+
+
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    ProjectItem? project { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        project = await data.GetProjectAsync(Id);
+    }
+
+    async Task DeleteTask()
+    {
+        await data.DeleteTaskAsync(project!);
+        var TempProject = await data.GetProjectAsync(Id);
+        project.Tasks = TempProject.Tasks;
+    }
+
+    async Task DeletePerson(int id)
+    {
+        await data.DeletePersonAsync(id);
+        var TempProject = await data.GetProjectAsync(Id);
+        project.Members = TempProject.Members;
+    }
+
+    
+}
